@@ -28,10 +28,10 @@ Runs on **Windows 10/11** and **Linux** (tested target: Ubuntu/Debian-based dist
 
 | | Windows | Linux |
 |---|---|---|
-| Node.js | 22 or newer | 22 or newer |
+| Node.js | **22 LTS** (20–22 only; 24+ is rejected by the installer) | **22 LTS** (20–22 only; 24+ is rejected by the installer) |
 | ffmpeg (provides `ffprobe`) | [ffmpeg.org](https://ffmpeg.org/download.html), added to PATH | `sudo apt install ffmpeg` |
 | Secure storage | Built in (Windows Credential Manager) | A running keyring: GNOME Keyring or KWallet |
-| Build tools (for `better-sqlite3`) | Visual Studio Build Tools (C++), or none if the prebuilt binary matches | `sudo apt install build-essential python3` |
+| Build tools (for `better-sqlite3`) | None on Node 22 – a prebuilt binary is downloaded | None on x64 Linux with Node 22; otherwise `sudo apt install build-essential python3` |
 | Tray icon | Built in | GNOME needs the *AppIndicator* extension (`sudo apt install gnome-shell-extension-appindicator`) |
 | cloudflared (Instagram, later) | [Installed with winget](https://github.com/cloudflare/cloudflared) | Download from GitHub releases and put on PATH |
 
@@ -41,7 +41,6 @@ Runs on **Windows 10/11** and **Linux** (tested target: Ubuntu/Debian-based dist
 
 ```powershell
 npm.cmd install
-npm.cmd run rebuild
 npm.cmd run dev
 ```
 
@@ -49,9 +48,12 @@ npm.cmd run dev
 
 ```bash
 npm install
-npm run rebuild
 npm run dev
 ```
+
+`npm install` now runs `electron-rebuild` automatically (postinstall) so `better-sqlite3` is switched to the Electron binary right away. If you ever change the Electron version, force it again with `npm.cmd run rebuild` (Windows) or `npm run rebuild` (Linux).
+
+> **Node version matters.** `better-sqlite3` 11.x only ships prebuilt binaries for Node 20, 21 and 22. On Node 24+ npm falls back to compiling it from source and fails with `error MSB8020: The build tools for ClangCL ... cannot be found`. The install stops early with a clear message in that case — install Node 22 LTS from [nodejs.org](https://nodejs.org/en/download), delete `node_modules`, and run `npm install` again.
 
 ### Running on a VPS or remote desktop (Linux)
 

@@ -1,0 +1,25 @@
+node_modules
+out
+dist
+release
+data
+*.log
+
+# Local secrets and credentials
+.env
+.env.*
+!.env.example
+client_secrets*.json
+token*.json
+*.pem
+
+# Local databases
+*.db
+*.db-wal
+*.db-shm
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

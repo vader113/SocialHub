@@ -27,6 +27,8 @@ if (process.platform === 'linux') {
   app.disableHardwareAcceleration()
   app.commandLine.appendSwitch('disable-dev-shm-usage')
   if (!process.env.WAYLAND_DISPLAY) app.commandLine.appendSwitch('ozone-platform', 'x11')
+  const desktop = process.env.XDG_CURRENT_DESKTOP ?? ''
+  app.commandLine.appendSwitch('password-store', /KDE/i.test(desktop) ? 'kwallet6' : 'gnome-libsecret')
 }
 
 const startedHidden = process.argv.includes(START_HIDDEN_ARG) || app.getLoginItemSettings().wasOpenedAtLogin

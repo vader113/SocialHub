@@ -668,7 +668,7 @@ export function SettingsView() {
           checked={!!autostart}
           onChange={(e) => window.api.settings.setAutostart(e.target.checked).then(setAutostart)}
         />
-        Start SocialHub when I sign in to Windows (runs in the tray)
+        Start SocialHub when I sign in (runs in the tray)
       </label>
       <p>Posts scheduled while the PC is off are published as soon as SocialHub starts again.</p>
 

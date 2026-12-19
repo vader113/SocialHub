@@ -19,10 +19,10 @@ import {
   saveYoutubeAppConfig
 } from './platforms/youtube'
 import { stopMediaHost } from './media-host'
+import { getAutostart, setAutostart, START_HIDDEN_ARG } from './autostart'
 import type { PostInput } from '../shared/types'
 import { z } from 'zod'
 
-const START_HIDDEN_ARG = '--hidden'
 const startedHidden = process.argv.includes(START_HIDDEN_ARG) || app.getLoginItemSettings().wasOpenedAtLogin
 
 let mainWindow: BrowserWindow | null = null
@@ -153,11 +153,8 @@ function registerIpc(): void {
     runDueNow()
   })
 
-  ipcMain.handle('settings:getAutostart', () => app.getLoginItemSettings().openAtLogin)
-  ipcMain.handle('settings:setAutostart', (_e, enabled: boolean) => {
-    app.setLoginItemSettings({ openAtLogin: enabled, args: [START_HIDDEN_ARG] })
-    return app.getLoginItemSettings().openAtLogin
-  })
+  ipcMain.handle('settings:getAutostart', () => getAutostart())
+  ipcMain.handle('settings:setAutostart', (_e, enabled: boolean) => setAutostart(enabled))
 
   ipcMain.handle('accounts:list', () => accounts.list())
   ipcMain.handle('accounts:getFacebookConfig', () => getAppConfig())

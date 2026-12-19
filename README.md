@@ -1,6 +1,8 @@
 # SocialHub
 
-A Windows desktop app that schedules short vertical videos (Reels and Shorts) and publishes them to your own social accounts. It runs in the system tray, starts with Windows, and posts due content automatically. If your PC was off at the scheduled time, the post goes out as soon as the app starts.
+A desktop app that schedules short vertical videos (Reels and Shorts) and publishes them to your own social accounts. It runs in the system tray, can start when you sign in, and posts due content automatically. If your PC was off at the scheduled time, the post goes out as soon as the app starts.
+
+Runs on **Windows 10/11** and **Linux** (tested target: Ubuntu/Debian-based distributions with GNOME; other desktops should work).
 
 ## Status
 
@@ -18,18 +20,24 @@ A Windows desktop app that schedules short vertical videos (Reels and Shorts) an
 - Post queue with status, retries, late-post flags, and "publish now"
 - Startup catch-up for posts that came due while the PC was off
 - Media library with ffprobe validation (orientation and duration per platform)
-- Tray icon, Windows notifications, and optional start on sign-in
+- Tray icon, desktop notifications, and optional start on sign-in
 - Dry-run mode for testing the schedule without contacting any platform
-- Tokens and app secrets encrypted with Windows secure storage (Electron `safeStorage`)
+- Tokens and app secrets encrypted with the operating system's secure storage
 
 ## Requirements
 
-- Windows 10 or 11
-- Node.js 22 or newer
-- [ffmpeg](https://ffmpeg.org/) with `ffprobe` on your PATH (video validation)
-- [cloudflared](https://github.com/cloudflare/cloudflared) on your PATH (Instagram media hosting, when that platform is enabled)
+| | Windows | Linux |
+|---|---|---|
+| Node.js | 22 or newer | 22 or newer |
+| ffmpeg (provides `ffprobe`) | [ffmpeg.org](https://ffmpeg.org/download.html), added to PATH | `sudo apt install ffmpeg` |
+| Secure storage | Built in (Windows Credential Manager) | A running keyring: GNOME Keyring or KWallet |
+| Build tools (for `better-sqlite3`) | Visual Studio Build Tools (C++), or none if the prebuilt binary matches | `sudo apt install build-essential python3` |
+| Tray icon | Built in | GNOME needs the *AppIndicator* extension (`sudo apt install gnome-shell-extension-appindicator`) |
+| cloudflared (Instagram, later) | [Installed with winget](https://github.com/cloudflare/cloudflared) | Download from GitHub releases and put on PATH |
 
 ## Setup
+
+**Windows (PowerShell):** use `npm.cmd` because the default `npm.ps1` script may be blocked.
 
 ```powershell
 npm.cmd install
@@ -37,13 +45,29 @@ npm.cmd run rebuild
 npm.cmd run dev
 ```
 
-On Windows PowerShell, use `npm.cmd` because the default `npm.ps1` script may be blocked by the execution policy.
+**Linux:**
 
-To build an installer:
-
-```powershell
-npm.cmd run dist
+```bash
+npm install
+npm run rebuild
+npm run dev
 ```
+
+## Building an installer
+
+| Command | Output |
+|---|---|
+| `npm run dist:win` | Windows NSIS installer in `release/` |
+| `npm run dist:linux` | Linux AppImage and `.deb` in `release/` |
+
+Build each installer on its own operating system.
+
+## Autostart
+
+- **Windows and macOS:** uses the system login item.
+- **Linux:** writes `~/.config/autostart/socialhub.desktop`. Turning the Settings option off removes that file.
+
+Autostart launches SocialHub hidden in the tray with the `--hidden` flag.
 
 ## Connecting platforms
 
@@ -54,20 +78,27 @@ Each platform's **Accounts** section lists the steps. In short:
 
 Credentials are entered in the app and stored encrypted on your machine. They are never written to the repository.
 
+If saving a secret fails with "Secure storage is not available" on Linux, start your keyring (GNOME Keyring or KWallet) and restart SocialHub.
+
 ## Project layout
 
 ```
 src/
-  main/        Electron main process: scheduler, database, publishers, platform adapters
+  main/        Electron main process: scheduler, database, publishers, platform adapters, autostart
   preload/     Secure bridge between the UI and the main process
   renderer/    React UI (Compose, Queue, Media, Accounts, Settings)
   shared/      Types shared by main and renderer
 docs/          Static pages for the app's public home page and privacy policy
 ```
 
-## Data
+## Data locations
 
-The database lives in the Electron user data folder (`%APPDATA%\SocialHub\data\socialhub.db`). It is not part of the repository.
+| | Database |
+|---|---|
+| Windows | `%APPDATA%\SocialHub\data\socialhub.db` |
+| Linux | `~/.config/SocialHub/data/socialhub.db` |
+
+The database is not part of the repository.
 
 ## Privacy
 

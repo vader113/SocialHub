@@ -51,7 +51,7 @@ npm install
 npm run dev
 ```
 
-`npm install` now runs `electron-rebuild` automatically (postinstall) so `better-sqlite3` is switched to the Electron binary right away. If you ever change the Electron version, force it again with `npm.cmd run rebuild` (Windows) or `npm run rebuild` (Linux).
+`npm install` runs `electron-rebuild` automatically (postinstall) so `better-sqlite3` is switched to the Electron binary right away. `npm run dev` / `npm run start` also refresh it before launching, so the `NODE_MODULE_VERSION 127 ... requires 130` mismatch cannot come back. You can always force it by hand with `npm.cmd run rebuild` (Windows) or `npm run rebuild` (Linux).
 
 > **Node version matters.** `better-sqlite3` 11.x only ships prebuilt binaries for Node 20, 21 and 22. On Node 24+ npm falls back to compiling it from source and fails with `error MSB8020: The build tools for ClangCL ... cannot be found`. The install stops early with a clear message in that case — install Node 22 LTS from [nodejs.org](https://nodejs.org/en/download), delete `node_modules`, and run `npm install` again.
 

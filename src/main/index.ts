@@ -27,7 +27,6 @@ if (process.platform === 'linux') {
   app.disableHardwareAcceleration()
   app.commandLine.appendSwitch('disable-dev-shm-usage')
   if (!process.env.WAYLAND_DISPLAY) app.commandLine.appendSwitch('ozone-platform', 'x11')
-  if (process.env.SOCIALHUB_NO_SANDBOX === '1') app.commandLine.appendSwitch('no-sandbox')
 }
 
 const startedHidden = process.argv.includes(START_HIDDEN_ARG) || app.getLoginItemSettings().wasOpenedAtLogin

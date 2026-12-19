@@ -64,7 +64,7 @@ sudo chown root node_modules/electron/dist/chrome-sandbox
 sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
 ```
 
-or, on a VPS you control, start with the sandbox disabled:
+or, on a VPS you control, build and start with the sandbox disabled (this runs the built app, so rerun `npm run dev:vps` after code changes):
 
 ```bash
 npm run dev:vps

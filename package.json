@@ -7,6 +7,7 @@
   "private": true,
   "scripts": {
     "dev": "electron-vite dev",
+    "dev:vps": "SOCIALHUB_NO_SANDBOX=1 electron-vite dev",
     "build": "electron-vite build",
     "start": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",

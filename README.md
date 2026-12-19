@@ -53,6 +53,25 @@ npm run rebuild
 npm run dev
 ```
 
+### Running on a VPS or remote desktop (Linux)
+
+SocialHub adjusts itself on Linux for limited sessions: it disables GPU acceleration, uses X11, and turns off shared-memory use. Run it from a terminal **inside the remote desktop session**, not an SSH shell, because the window needs the session's display (`echo $DISPLAY` should print a value).
+
+If Electron still fails with a `setuid_sandbox` or `chrome-sandbox` error, either fix the sandbox permissions:
+
+```bash
+sudo chown root node_modules/electron/dist/chrome-sandbox
+sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+```
+
+or, on a VPS you control, start with the sandbox disabled:
+
+```bash
+npm run dev:vps
+```
+
+Turning the sandbox off reduces protection against malicious content, so use it only on a machine you trust.
+
 ## Building an installer
 
 | Command | Output |

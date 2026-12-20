@@ -10,7 +10,9 @@ import { PublishError, type PublishJob, type PublishResult } from '../publish-ty
 const API_VERSION = 'v27.0'
 const GRAPH = `https://graph.facebook.com/${API_VERSION}`
 const RUPLOAD = `https://rupload.facebook.com/video-upload/${API_VERSION}`
-const SCOPES = ['pages_show_list', 'pages_manage_posts', 'pages_read_engagement']
+// business_management is required for /me/accounts to list Pages that belong to a
+// Meta Business portfolio (Graph API v17.0+ hides them without it).
+const SCOPES = ['pages_show_list', 'pages_manage_posts', 'pages_read_engagement', 'business_management']
 
 const RETRYABLE_CODES = new Set([1, 2, 4, 17, 32, 368, 613])
 const RECONNECT_CODES = new Set([190])
@@ -107,8 +109,21 @@ export async function connectFacebook(): Promise<StoredAccount[]> {
 
   const list: any[] = pages.data ?? []
   if (list.length === 0) {
+    let granted: string[] = []
+    try {
+      const perms = await graphGet('/me/permissions', { access_token: longLived.access_token })
+      granted = (perms.data ?? [])
+        .filter((p: any) => p.status === 'granted')
+        .map((p: any) => p.permission)
+    } catch {
+      // diagnostics only - keep the original error below
+    }
+    const missing = SCOPES.filter((s) => !granted.includes(s))
+    const detail = missing.length
+      ? `These permissions were not granted: ${missing.join(', ')}. Reconnect Facebook, click "Edit settings" in the Facebook dialog (not "Continue with previous settings") and tick every requested permission and the Page itself.`
+      : `All requested permissions were granted (${SCOPES.join(', ')}). Make sure your account has full control of the Page and that the Page is ticked in the Facebook permission dialog.`
     throw new PublishError(
-      'No Facebook Pages found. Make sure you are an admin of the Page you want to post to.',
+      `No Facebook Pages found. Pages owned by a Meta Business portfolio are only listed when business_management is granted. ${detail}`,
       false
     )
   }

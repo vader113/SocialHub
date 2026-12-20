@@ -147,6 +147,39 @@ textarea {
   flex: 1;
 }
 
+.row input[type='date'],
+.row input[type='time'] {
+  width: auto;
+}
+
+.row input[type='date'] {
+  flex: 1;
+  min-width: 0;
+}
+
+.row input[type='time'] {
+  flex: 0 0 140px;
+}
+
+.quick-times {
+  flex-wrap: wrap;
+}
+
+.quick-times > span {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+button.quick {
+  padding: 4px 12px;
+}
+
+button.quick.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
 small {
   color: var(--muted);
 }

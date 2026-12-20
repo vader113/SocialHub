@@ -15,16 +15,23 @@ import { PLATFORMS, PLATFORM_LABELS } from '../shared/types'
 const MAX_SCHEDULE_DAYS = 30
 const QUEUE_REFRESH_MS = 5_000
 
+function toDateInputValue(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
 function toLocalInputValue(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+  return `${toDateInputValue(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
 export function ComposeView({ postId, onSaved }: { postId: number | null; onSaved: () => void }) {
   const [caption, setCaption] = useState('')
   const [mediaId, setMediaId] = useState<number | null>(null)
-  const [platforms, setPlatforms] = useState<Platform[]>([])
-  const [when, setWhen] = useState('')
+  // Facebook Reels is on by default for every new post; untick it to post elsewhere only.
+  const [platforms, setPlatforms] = useState<Platform[]>(['facebook'])
+  const [whenDate, setWhenDate] = useState('')
+  const [whenTime, setWhenTime] = useState('')
   const [media, setMedia] = useState<MediaInfo[]>([])
   const [validation, setValidation] = useState<MediaValidation | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -45,7 +52,11 @@ export function ComposeView({ postId, onSaved }: { postId: number | null; onSave
         setCaption(p.caption)
         setMediaId(p.mediaId)
         setPlatforms(p.platforms)
-        setWhen(p.scheduledAt ? toLocalInputValue(new Date(p.scheduledAt)) : '')
+        if (p.scheduledAt) {
+          const d = new Date(p.scheduledAt)
+          setWhenDate(toDateInputValue(d))
+          setWhenTime(toLocalInputValue(d).split('T')[1])
+        }
       })
     }
   }, [postId])
@@ -64,13 +75,35 @@ export function ComposeView({ postId, onSaved }: { postId: number | null; onSave
   const togglePlatform = (p: Platform) =>
     setPlatforms((cur) => (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p]))
 
+  const changeDate = (date: string) => {
+    setWhenDate(date)
+    // First date pick: default to 5 PM if today and 5 AM has passed, otherwise 5 AM.
+    if (date && !whenTime) {
+      const now = new Date()
+      const h = now.getHours()
+      setWhenTime(date === toDateInputValue(now) && h >= 5 && h < 17 ? '17:00' : '05:00')
+    }
+  }
+
+  const pickTime = (hour: number) => {
+    // Apply 5 AM / 5 PM to the selected date, or roll to tomorrow if that time has passed.
+    const base = whenDate ? new Date(`${whenDate}T00:00:00`) : new Date()
+    const day = Number.isNaN(base.getTime()) ? new Date() : base
+    const candidate = new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour, 0, 0, 0)
+    if (candidate.getTime() <= Date.now()) candidate.setDate(candidate.getDate() + 1)
+    setWhenDate(toDateInputValue(candidate))
+    setWhenTime(`${String(hour).padStart(2, '0')}:00`)
+  }
+
+  const isQuickTime = (hour: number) => whenTime === `${String(hour).padStart(2, '0')}:00`
+
   const save = async (schedule: boolean) => {
     setError(null)
     try {
       let scheduledAt: string | null = null
       if (schedule) {
-        if (!when) throw new Error('Pick a date and time to schedule')
-        const d = new Date(when)
+        if (!whenDate || !whenTime) throw new Error('Pick a date and time to schedule')
+        const d = new Date(`${whenDate}T${whenTime}`)
         if (d.getTime() < Date.now()) throw new Error('Schedule time must be in the future')
         if (d.getTime() > maxDate.getTime()) throw new Error(`Max ${MAX_SCHEDULE_DAYS} days ahead`)
         scheduledAt = d.toISOString()
@@ -143,16 +176,43 @@ export function ComposeView({ postId, onSaved }: { postId: number | null; onSave
         })}
       </fieldset>
 
-      <label className="field">
+      <div className="field">
         <span>Schedule (within the next {MAX_SCHEDULE_DAYS} days)</span>
-        <input
-          type="datetime-local"
-          value={when}
-          min={toLocalInputValue(now)}
-          max={toLocalInputValue(maxDate)}
-          onChange={(e) => setWhen(e.target.value)}
-        />
-      </label>
+        <div className="row">
+          <input
+            type="date"
+            aria-label="Schedule date"
+            value={whenDate}
+            min={toDateInputValue(now)}
+            max={toDateInputValue(maxDate)}
+            onChange={(e) => changeDate(e.target.value)}
+          />
+          <input
+            type="time"
+            aria-label="Schedule time"
+            value={whenTime}
+            onChange={(e) => setWhenTime(e.target.value)}
+          />
+        </div>
+        <div className="row quick-times">
+          <span>Quick time:</span>
+          <button
+            type="button"
+            className={isQuickTime(5) ? 'quick active' : 'quick'}
+            onClick={() => pickTime(5)}
+          >
+            5:00 AM
+          </button>
+          <button
+            type="button"
+            className={isQuickTime(17) ? 'quick active' : 'quick'}
+            onClick={() => pickTime(17)}
+          >
+            5:00 PM
+          </button>
+          <small>Sets the time on the chosen date (tomorrow if already passed). Change the date above freely.</small>
+        </div>
+      </div>
 
       {validation && !validation.ok && (
         <ul className="issues">
